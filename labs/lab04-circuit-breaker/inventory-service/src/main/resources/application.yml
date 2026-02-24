@@ -1,0 +1,71 @@
+spring:
+  application:
+    name: inventory-service
+
+server:
+  port: 8083
+
+# ── Resilience4j Configuration ───────────────────────────────────────────────
+resilience4j:
+
+  # Circuit Breaker settings
+  circuitbreaker:
+    instances:
+      inventoryService:
+        # Count-based sliding window: track the last 10 calls
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 10
+        # Open the circuit when 50% of calls in the window fail
+        failureRateThreshold: 50
+        # Minimum number of calls before the failure rate is evaluated
+        minimumNumberOfCalls: 5
+        # In HALF_OPEN state, allow 3 calls to probe recovery
+        permittedNumberOfCallsInHalfOpenState: 3
+        # Stay OPEN for 10 seconds before transitioning to HALF_OPEN
+        waitDurationInOpenState: 10s
+        # Record these exception types as failures
+        recordExceptions:
+          - java.lang.RuntimeException
+          - java.io.IOException
+        # Publish events to Actuator
+        registerHealthIndicator: true
+        eventConsumerBufferSize: 50
+
+  # Retry settings
+  retry:
+    instances:
+      inventoryService:
+        # Max 3 attempts (1 initial + 2 retries)
+        maxAttempts: 3
+        # Wait 500ms between retries
+        waitDuration: 500ms
+        # Exponential backoff: 500ms, 1000ms, 2000ms
+        enableExponentialBackoff: true
+        exponentialBackoffMultiplier: 2
+        retryExceptions:
+          - java.lang.RuntimeException
+
+# ── Actuator — expose circuit breaker state ──────────────────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,circuitbreakers,retries,prometheus
+  endpoint:
+    health:
+      show-details: always
+  health:
+    circuitbreakers:
+      enabled: true
+    retryevents:
+      enabled: true
+
+# URL of the (fictional) external warehouse service
+warehouse:
+  service:
+    url: http://warehouse-service:9000
+
+logging:
+  level:
+    io.github.resilience4j: DEBUG
+    com.ofss.inventoryservice: DEBUG

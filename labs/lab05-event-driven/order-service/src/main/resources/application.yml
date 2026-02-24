@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: order-service
+
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      # Each message is acknowledged by the leader AND all in-sync replicas
+      # Use "1" for lower latency, "all" for highest durability
+      acks: all
+      # Retry up to 3 times on transient errors
+      retries: 3
+      # Batch messages together for higher throughput (16KB batch)
+      batch-size: 16384
+      # Wait up to 1ms to accumulate a batch
+      linger-ms: 1
+      # Enable idempotent producer (exactly-once semantics on the producer side)
+      properties:
+        enable.idempotence: true
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+server:
+  port: 8085
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

@@ -1,0 +1,37 @@
+spring:
+  application:
+    name: notification-service
+
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      # Consumer group — all instances of notification-service share this group
+      # Kafka distributes partitions across group members
+      group-id: notification-group
+      # earliest: read from the beginning of the topic (good for dev/demo)
+      # latest:   read only new messages (production default)
+      auto-offset-reset: earliest
+      # Manual offset commit gives us control over when to mark a message as processed
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      # How many records to fetch per poll (tune for throughput vs. latency)
+      max-poll-records: 10
+    listener:
+      # MANUAL_IMMEDIATE: commit offset immediately after Acknowledgment.acknowledge()
+      # This ensures we don't lose messages if the service crashes mid-processing
+      ack-mode: batch
+
+server:
+  port: 8086
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    com.ofss.notificationservice: DEBUG
+    org.springframework.kafka: INFO

@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: product-service
+
+server:
+  port: 8081
+
+# Expose all Actuator endpoints for observability
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+  info:
+    env:
+      enabled: true
+
+# Custom application info (visible at /actuator/info)
+info:
+  app:
+    name: Product Service
+    description: OFSS Advanced Microservices - Lab 01
+    version: 1.0.0
