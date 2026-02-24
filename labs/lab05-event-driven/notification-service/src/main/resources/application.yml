@@ -18,8 +18,8 @@ spring:
       # How many records to fetch per poll (tune for throughput vs. latency)
       max-poll-records: 10
     listener:
-      # MANUAL_IMMEDIATE: commit offset immediately after Acknowledgment.acknowledge()
-      # This ensures we don't lose messages if the service crashes mid-processing
+      # BATCH: commit offset after all records in the batch are processed.
+      # This ensures we don't lose messages if the service crashes mid-batch.
       ack-mode: batch
 
 server:

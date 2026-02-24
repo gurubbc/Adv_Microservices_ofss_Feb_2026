@@ -93,7 +93,7 @@ Adv_Microservices_ofss_Feb_2026/
 | [Lab 02](labs/lab02-service-discovery/README.md) | Service Discovery with Eureka | 8761, 8082 |
 | [Lab 03](labs/lab03-api-gateway/README.md) | API Gateway with Spring Cloud Gateway | 8080 |
 | [Lab 04](labs/lab04-circuit-breaker/README.md) | Circuit Breaker with Resilience4j | 8083 |
-| [Lab 05](labs/lab05-event-driven/README.md) | Event-Driven with Apache Kafka | 8082, 8085, 9092 |
+| [Lab 05](labs/lab05-event-driven/README.md) | Event-Driven with Apache Kafka | 8085, 8086, 9092 |
 
 ---
 

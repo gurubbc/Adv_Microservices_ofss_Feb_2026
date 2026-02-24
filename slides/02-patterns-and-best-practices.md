@@ -263,8 +263,8 @@ Event Sourced:
   events table:
     { type: ACCOUNT_OPENED,  amount: 10000, timestamp: t1 }
     { type: WITHDRAWAL,      amount: 3000,  timestamp: t2 }
-    { type: DEPOSIT,         amount: 0,     timestamp: t3 }
-    → current balance = 10000 - 3000 + 0 = 7000 (replay events)
+    { type: DEPOSIT,         amount: 2000,  timestamp: t3 }
+    → current balance = 10000 - 3000 + 2000 = 9000 (replay events)
 ```
 
 **Benefits:**
