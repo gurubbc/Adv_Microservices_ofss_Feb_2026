@@ -1,5 +1,6 @@
-package com.ofss.notificationservice.listener;
+package com.ofss.notificationservice.controller;
 
+import com.ofss.notificationservice.listener.OrderEventListener;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
