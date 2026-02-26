@@ -1,0 +1,84 @@
+spring:
+  application:
+    name: api-gateway
+
+  cloud:
+    gateway:
+      # Global CORS configuration — allow any origin in dev
+      globalcors:
+        corsConfigurations:
+          '[/**]':
+            allowedOrigins: "*"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - OPTIONS
+            allowedHeaders: "*"
+
+      # ── Route Definitions ────────────────────────────────────────────────
+      # Each route maps an incoming path pattern to a downstream service URI.
+      # lb:// prefix tells the gateway to use Eureka for service discovery
+      # and Spring Cloud LoadBalancer for client-side load balancing.
+      routes:
+
+        # ── Product Service Routes ──────────────────────────────────────────
+        - id: product-service-route
+          uri: lb://product-service          # Resolved via Eureka
+          predicates:
+            - Path=/api/products/**          # Match any request to /api/products/...
+          filters:
+            # Add a custom header to every request before forwarding
+            - AddRequestHeader=X-Gateway-Source, api-gateway
+            # Add a response header for tracing
+            - AddResponseHeader=X-Served-By, api-gateway
+            # Retry on failure (up to 3 times, on GET requests only)
+            - name: Retry
+              args:
+                retries: 3
+                methods: GET
+
+        # ── Order Service Routes ────────────────────────────────────────────
+        - id: order-service-route
+          uri: lb://order-service
+          predicates:
+            - Path=/api/orders/**
+          filters:
+            - AddRequestHeader=X-Gateway-Source, api-gateway
+            - AddResponseHeader=X-Served-By, api-gateway
+
+        # ── Actuator Health — expose all downstream health checks ───────────
+        - id: actuator-route
+          uri: lb://product-service
+          predicates:
+            - Path=/actuator/**
+
+server:
+  port: 8080
+
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: http://localhost:8761/eureka/
+    registryFetchIntervalSeconds: 5
+  instance:
+    preferIpAddress: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+  endpoint:
+    gateway:
+      # Enable the /actuator/gateway/routes endpoint to inspect routes at runtime
+      enabled: true
+    health:
+      show-details: always
+
+# Logging to help understand gateway decisions during the lab
+logging:
+  level:
+    org.springframework.cloud.gateway: DEBUG
+    reactor.netty.http.client: DEBUG

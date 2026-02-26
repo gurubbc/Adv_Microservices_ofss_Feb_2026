@@ -1,0 +1,47 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: product-service
+  namespace: default
+  labels:
+    app: product-service
+spec:
+  # ClusterIP: internal service — reachable only within the cluster
+  # Use NodePort or LoadBalancer for external access
+  type: ClusterIP
+  selector:
+    # Routes traffic to pods with this label
+    app: product-service
+  ports:
+    - name: http
+      port: 8081        # Port the Service listens on (within the cluster)
+      targetPort: 8081  # Port the container listens on
+      protocol: TCP
+---
+# Horizontal Pod Autoscaler — automatically scale based on CPU usage
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: product-service-hpa
+  namespace: default
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: product-service
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          # Scale up when average CPU across all pods exceeds 70%
+          averageUtilization: 70
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 80

@@ -1,0 +1,51 @@
+version: "3.8"
+
+services:
+  # ── Eureka Service Registry ────────────────────────────────────────────────
+  eureka-server:
+    image: eclipse-temurin:17-jre-alpine
+    container_name: eureka-server
+    working_dir: /app
+    # Build and run the eureka-server JAR (pre-built with mvn package)
+    volumes:
+      - ./eureka-server/target/eureka-server-1.0.0.jar:/app/eureka-server.jar
+    command: >
+      java -XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0
+           -jar /app/eureka-server.jar
+    ports:
+      - "8761:8761"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8761/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - microservices-net
+
+  # ── Order Service (Eureka Client) ──────────────────────────────────────────
+  order-service:
+    image: eclipse-temurin:17-jre-alpine
+    container_name: order-service
+    working_dir: /app
+    volumes:
+      - ./order-service/target/order-service-1.0.0.jar:/app/order-service.jar
+    command: >
+      java -XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0
+           -DEUREKA_URI=http://eureka-server:8761/eureka/
+           -jar /app/order-service.jar
+    environment:
+      # Override Eureka URL to use Docker service name instead of localhost
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      SPRING_APPLICATION_NAME: order-service
+      SERVER_PORT: "8082"
+    ports:
+      - "8082:8082"
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - microservices-net
+
+networks:
+  microservices-net:
+    driver: bridge

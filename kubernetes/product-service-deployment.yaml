@@ -1,0 +1,99 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: product-service
+  namespace: default
+  labels:
+    app: product-service
+    version: "1.0.0"
+    component: backend
+spec:
+  # Run 2 replicas for high availability
+  replicas: 2
+  selector:
+    matchLabels:
+      app: product-service
+  # Rolling update strategy: replace pods one at a time (zero downtime)
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1        # Allow 1 extra pod during update
+      maxUnavailable: 0  # Never have fewer than desired replicas
+  template:
+    metadata:
+      labels:
+        app: product-service
+        version: "1.0.0"
+    spec:
+      containers:
+        - name: product-service
+          image: product-service:1.0.0
+          # Always pull in production; use IfNotPresent for local dev with minikube
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8081
+              protocol: TCP
+
+          # Environment variables — override application.yml settings
+          env:
+            - name: SERVER_PORT
+              value: "8081"
+            - name: SPRING_APPLICATION_NAME
+              value: product-service
+            # Pass pod metadata to the application for logging/tracing
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+
+          # Resource requests and limits
+          # requests: minimum resources guaranteed to the pod
+          # limits:   maximum resources the pod can consume
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "250m"     # 0.25 CPU cores
+            limits:
+              memory: "512Mi"
+              cpu: "500m"     # 0.5 CPU cores
+
+          # Liveness probe: K8s restarts the pod if this fails
+          # Checks every 15 seconds; fails after 3 consecutive failures
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8081
+            initialDelaySeconds: 30   # Wait 30s after container starts
+            periodSeconds: 15
+            failureThreshold: 3
+            timeoutSeconds: 5
+
+          # Readiness probe: K8s removes pod from Service load balancer if this fails
+          # Prevents traffic from reaching a pod that isn't ready yet
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8081
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            failureThreshold: 3
+            timeoutSeconds: 5
+
+      # Spread pods across different nodes for high availability
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchExpressions:
+                    - key: app
+                      operator: In
+                      values:
+                        - product-service
+                topologyKey: kubernetes.io/hostname

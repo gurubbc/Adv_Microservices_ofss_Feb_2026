@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: order-service
+
+server:
+  port: 8082
+
+eureka:
+  client:
+    serviceUrl:
+      # Point to the Eureka Server (use "eureka-server" hostname in Docker Compose)
+      defaultZone: http://localhost:8761/eureka/
+    # Fetch registry every 5 seconds (default is 30s; reduced for demo)
+    registryFetchIntervalSeconds: 5
+  instance:
+    # Send heartbeat every 5 seconds (default is 30s; reduced for demo)
+    leaseRenewalIntervalInSeconds: 5
+    # If no heartbeat for 10 seconds, mark as DOWN (default is 90s)
+    leaseExpirationDurationInSeconds: 10
+    # Register with IP address instead of hostname (important in containers)
+    preferIpAddress: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
